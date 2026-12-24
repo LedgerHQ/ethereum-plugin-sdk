@@ -19,6 +19,11 @@ on:
         required: false
         default: ''
         type: string
+      use_case:
+        description: "The use case to build the application for. Ignored if 'flags' is set"
+        required: false
+        default: ''
+        type: string
       upload_app_binaries_artifact:
         description: "The name of the artifact containing the built application binary file(s) to be tested"
         required: false
@@ -36,6 +41,8 @@ jobs:
       app_repository: ${{ inputs.app_repository }}
       app_branch_name: ${{ inputs.app_branch_name }}
       compatible_devices: 'None'
+      flags: ${{ inputs.flags }}
+      use_case: ${{ inputs.use_case }}
 
   build:
     name: Build application for Ledger devices
@@ -70,32 +77,43 @@ jobs:
       - name: Build application
         id: "build"
         shell: bash
+        working-directory: ${{ needs.call_get_app_metadata.outputs.build_directory }}
         run: |
           if [[ "${{ needs.call_get_app_metadata.outputs.is_rust }}" == "true" ]];
           then
-              BUILD_DEVICE_NAME="$(echo ${{ matrix.device }} | sed 's/nanosp/nanosplus/')" && \
-              cd ${{ needs.call_get_app_metadata.outputs.build_directory }} && \
-              cargo +$RUST_NIGHTLY update ledger_device_sdk && \
-              cargo +$RUST_NIGHTLY update ledger_secure_sdk_sys && \
-              cargo ledger build ${BUILD_DEVICE_NAME} && \
-              echo "binary_path=${{ needs.call_get_app_metadata.outputs.build_directory }}/target/*" >> $GITHUB_OUTPUT && \
-              echo "Build complete"
+              TARGET="$(echo ${{ matrix.device }} | sed 's/nanosp/nanosplus/')"
+              cargo +$RUST_NIGHTLY update ledger_device_sdk
+              cargo +$RUST_NIGHTLY update ledger_secure_sdk_sys
+              cargo ledger build "${TARGET}"
+              echo "binary_path=${{ needs.call_get_app_metadata.outputs.build_directory }}/target/*" >> $GITHUB_OUTPUT
           else
-              eval "BOLOS_SDK=\$$(echo ${{ matrix.device }} | tr [:lower:] [:upper:])_SDK" && \
-              echo "BOLOS_SDK value will be: ${BOLOS_SDK}" && \
-              TARGET="$(echo ${{ matrix.device }} | sed 's/nanosp/nanos2/')" && \
-              make -C ${{ needs.call_get_app_metadata.outputs.build_directory }} -j ${{ inputs.flags }} TARGET=${TARGET} BOLOS_SDK=${BOLOS_SDK} && \
+              TARGET="$(echo ${{ matrix.device }} | sed 's/nanosp/nanos2/')"
+              FLAGS="${{ needs.call_get_app_metadata.outputs.flags }}"
+              if [[ "${{ needs.call_get_app_metadata.outputs.is_cmake }}" == "true" ]];
+              then
+                  # Make-style flags (e.g. DEBUG=1) become CMake cache variables
+                  CMAKE_ARGS=()
+                  for flag in ${FLAGS}; do
+                      CMAKE_ARGS+=("-D${flag}")
+                  done
+                  cmake --preset "${TARGET}" "${CMAKE_ARGS[@]}"
+                  cmake --build --preset "${TARGET}" -j
+              else
+                  make -j ${FLAGS} TARGET="${TARGET}"
+              fi
               echo "binary_path=${{ needs.call_get_app_metadata.outputs.build_directory }}/build/*" >> $GITHUB_OUTPUT
-              echo "Build complete"
           fi
+          echo "Build complete"
 
       - name: Remove build artifacts before upload
+        shell: bash
+        working-directory: ${{ needs.call_get_app_metadata.outputs.build_directory }}
         run: |
           if [[ "${{ needs.call_get_app_metadata.outputs.is_rust }}" == "true" ]];
           then
-              find ${{ needs.call_get_app_metadata.outputs.build_directory }}/target -mindepth 3 -maxdepth 3 -type d -exec rm -rf {} +
+              find target -mindepth 3 -maxdepth 3 -type d -exec rm -rf {} +
           else
-              find ${{ needs.call_get_app_metadata.outputs.build_directory }}/build/ -mindepth 2 -maxdepth 2 -type d ! -name 'bin' -exec rm -r {} +
+              find build -mindepth 2 -maxdepth 2 -type d ! -name 'bin' -exec rm -r {} +
           fi
 
       - name: Upload app binary
