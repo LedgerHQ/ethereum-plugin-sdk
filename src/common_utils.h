@@ -39,14 +39,8 @@
 // The length of a 256-bit integer in bytes.
 #define INT256_LENGTH 32
 
-// The byte size of a Keccak-256 hash.
-#define KECCAK256_HASH_BYTESIZE 32
-
 // Hexadecimal digits for formatting and parsing purposes.
 static const char HEXDIGITS[] = "0123456789abcdef";
-
-// Computes the number of elements in an array.
-#define ARRAY_SIZE(a) (sizeof(a) / sizeof(a[0]))
 
 /**
  * @brief Converts a binary value to a hexadecimal string representation.
