@@ -73,22 +73,6 @@ void copy_parameter(uint8_t *dst, const uint8_t *parameter, uint8_t dst_size);
 bool U2BE_from_parameter(const uint8_t *parameter, uint16_t *value);
 
 /**
- * @brief Extracts a 32-bit unsigned integer from the parameter data if the rest
- * of the data is zero.
- *
- * This function checks if all bytes, except for the last 4 bytes of the
- * `parameter` array, are zero. If so, it extracts a 32-bit unsigned integer
- * from the end of the `parameter` array (in big-endian format) and stores it in
- * `value`.
- *
- * @param parameter A pointer to the parameter data array.
- * @param value A pointer to a 32-bit unsigned integer where the extracted value
- * will be stored.
- * @return true if the extraction was successful, false otherwise.
- */
-bool U4BE_from_parameter(const uint8_t *parameter, uint32_t *value);
-
-/**
  * @brief Finds the index of a selector value in an array.
  *
  * This function searches for a specific selector value within an `array` of

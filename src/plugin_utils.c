@@ -22,15 +22,6 @@ bool U2BE_from_parameter(const uint8_t *parameter, uint16_t *value) {
     return false;
 }
 
-bool U4BE_from_parameter(const uint8_t *parameter, uint32_t *value) {
-    if (allzeroes(parameter, PARAMETER_LENGTH - sizeof(uint32_t))) {
-        *value = U4BE(parameter, PARAMETER_LENGTH - sizeof(uint32_t));
-        return true;
-    }
-
-    return false;
-}
-
 bool find_selector(uint32_t selector,
                    const uint32_t *array,
                    size_t size,

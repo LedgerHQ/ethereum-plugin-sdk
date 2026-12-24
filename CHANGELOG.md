@@ -5,7 +5,14 @@
 | :rotating_light:     | Breaks build                  |
 | :warning:            | Breaks compatibility with app |
 
-## [latest](/) - 2025/09/09
+## [latest](/) - 2026/12/24
+
+### Removed
+
+* :rotating_light: Unused macros `ARRAY_SIZE` and `KECCAK256_HASH_BYTESIZE`
+* :rotating_light: Unused function `U4BE_from_parameter`
+
+## [573a322](/../../commit/573a322) - 2025/09/09
 
 ### Added
 
