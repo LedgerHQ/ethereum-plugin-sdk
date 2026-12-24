@@ -50,7 +50,7 @@ jobs:
 
     steps:
       - name: Clone
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ inputs.app_repository }}
           ref: ${{ inputs.app_branch_name }}
@@ -61,7 +61,7 @@ jobs:
           rm -rf ./ethereum-plugin-sdk
 
       - name: Checkout SDK PR branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: ethereum-plugin-sdk/
           ref: ${{ github.ref }}
@@ -83,7 +83,8 @@ jobs:
           else
               eval "BOLOS_SDK=\$$(echo ${{ matrix.device }} | tr [:lower:] [:upper:])_SDK" && \
               echo "BOLOS_SDK value will be: ${BOLOS_SDK}" && \
-              make -C ${{ needs.call_get_app_metadata.outputs.build_directory }} -j ${{ inputs.flags }} BOLOS_SDK=${BOLOS_SDK} && \
+              TARGET="$(echo ${{ matrix.device }} | sed 's/nanosp/nanos2/')" && \
+              make -C ${{ needs.call_get_app_metadata.outputs.build_directory }} -j ${{ inputs.flags }} TARGET=${TARGET} BOLOS_SDK=${BOLOS_SDK} && \
               echo "binary_path=${{ needs.call_get_app_metadata.outputs.build_directory }}/build/*" >> $GITHUB_OUTPUT
               echo "Build complete"
           fi
@@ -99,7 +100,7 @@ jobs:
 
       - name: Upload app binary
         if: ${{ inputs.upload_app_binaries_artifact != '' }}
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.upload_app_binaries_artifact }}-${{ matrix.device }}
           path: ${{ steps.build.outputs.binary_path }}
@@ -111,7 +112,7 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ inputs.upload_app_binaries_artifact != '' }}
     steps:
-      - uses: actions/upload-artifact/merge@v4
+      - uses: actions/upload-artifact/merge@v7
         with:
           name: ${{ inputs.upload_app_binaries_artifact }}
           pattern: ${{ inputs.upload_app_binaries_artifact }}-*
